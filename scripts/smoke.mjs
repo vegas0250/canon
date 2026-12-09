@@ -21,6 +21,6 @@ const electron = createRequire(import.meta.url)('electron'); // path to the bina
 const r = spawnSync(electron, ['.'], { cwd: path.resolve(import.meta.dirname, '..'), env: { ...process.env, CANON_SMOKE_DIR: dir, CANON_SMOKE_OUT: out }, stdio: 'inherit', timeout: 60000 });
 const res = fs.existsSync(out + '.json') ? JSON.parse(fs.readFileSync(out + '.json', 'utf8')) : { error: 'no result (exit ' + r.status + ')' };
 console.log(JSON.stringify(res, null, 1)); console.log(out + '.png');
-const ok = !res.error && res.nodes === 14 && res.tree === 13 && res.refs === 8 && res.drawn === 14 && res.editor.sameText && res.editor.links === 4 && res.refsShown >= 3 && res.flipped !== undefined;
+const ok = !res.error && res.nodes === 14 && res.tree === 13 && res.refs === 8 && res.drawn === 14 && res.editor.sameText && res.editor.links === 4 && res.refsShown >= 3 && res.staysOnInsideClick && res.staysOnCanvasDrag && res.closesOnCanvasClick && res.flipped !== undefined;
 if (!ok) { console.error('SMOKE FAILED'); process.exit(1); }
 console.log('smoke ok');

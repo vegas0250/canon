@@ -6,7 +6,7 @@ const H = 38;
 const L = {
   ru: {
     info: '{0} узл. · дерево всегда на виду · ссылок: {1} — видны по клику на узел', pickRef: 'Ссылка от «{0}»: кликни по узлу · Esc — отмена', pickIn: 'Положить внутрь «{0}»: кликни по узлу · Esc — отмена',
-    all: 'Все ссылки', allTip: 'Показать сразу все ссылки (серым)', lr: '→ Слева направо', td: '↓ Сверху вниз', oriTip: 'Сменить направление дерева и разложить заново', lay: 'Разложить деревом', layTip: 'Расставить узлы деревом заново', fit: 'Показать всё', dirTip: 'Открыть другую папку',
+    all: 'Все ссылки', allTip: 'Показать сразу все ссылки (серым)', lr: '→ Слева направо', td: '↓ Сверху вниз', oriTip: 'Сменить направление дерева и разложить заново', lay: 'Разместить автоматически', layTip: 'Расставить все узлы деревом заново (ручная расстановка сбросится)', refresh: 'Обновить', refreshTip: 'Перечитать файлы папки с диска', refreshed: 'Обновлено: {0} узл.', fit: 'Показать всё', dirTip: 'Открыть другую папку',
     empty: 'Пусто. Правая кнопка мыши — создать первый узел.', wtext: 'Правила для агента — узлами на канвасе, без правки кода. Выберите папку: каждый *.md в ней станет узлом.', wpick: 'Выбрать папку…', recent: 'Недавние',
     edit: 'Править…', insideNew: 'Внутрь: новый узел', partName: 'Название части', create: 'Создать', putIn: 'Положить внутрь существующий… (клик по узлу)', expand: 'Развернуть ветку', collapse: 'Свернуть ветку', takeOut: 'Вынуть из «{0}»', refTo: 'Сослаться на… (клик по узлу)', dropRef: 'Убрать ссылку', del: 'Удалить узел', newNode: 'Новый узел', name: 'Название', inside: '{0} внутри «{1}»', out: 'Вынуть',
     refGone: 'Ссылка убрана', taken: '«{0}» вынут из «{1}»', deleted: '«{0}» удалён (файл — в .canon/trash/)', orphans: '; его части ({0}) остались без родителя', saved: 'Сохранено',
@@ -16,7 +16,7 @@ const L = {
   },
   en: {
     info: '{0} nodes · the tree is always visible · references: {1} — click a node to see its own', pickRef: 'Reference from “{0}”: click a node · Esc cancels', pickIn: 'Put inside “{0}”: click a node · Esc cancels',
-    all: 'All references', allTip: 'Show every reference at once (grey)', lr: '→ Left to right', td: '↓ Top to bottom', oriTip: 'Change the tree direction and lay it out again', lay: 'Tidy tree', layTip: 'Lay the nodes out as a tree again', fit: 'Fit', dirTip: 'Open another folder',
+    all: 'All references', allTip: 'Show every reference at once (grey)', lr: '→ Left to right', td: '↓ Top to bottom', oriTip: 'Change the tree direction and lay it out again', lay: 'Auto-arrange', layTip: 'Lay all nodes out as a tree again (manual placement is reset)', refresh: 'Refresh', refreshTip: 'Reread the folder files from disk', refreshed: 'Refreshed: {0} nodes', fit: 'Fit', dirTip: 'Open another folder',
     empty: 'Empty. Right-click to create the first node.', wtext: 'Rules for your agent as nodes on a canvas — no code editing. Choose a folder: every *.md in it becomes a node.', wpick: 'Choose folder…', recent: 'Recent',
     edit: 'Edit…', insideNew: 'Inside: new node', partName: 'Part title', create: 'Create', putIn: 'Put an existing node inside… (click it)', expand: 'Expand branch', collapse: 'Collapse branch', takeOut: 'Take out of “{0}”', refTo: 'Reference… (click a node)', dropRef: 'Remove reference', del: 'Delete node', newNode: 'New node', name: 'Title', inside: '{0} inside “{1}”', out: 'Take out',
     refGone: 'Reference removed', taken: '“{0}” taken out of “{1}”', deleted: '“{0}” deleted (file is in .canon/trash/)', orphans: '; its parts ({0}) now have no parent', saved: 'Saved',
@@ -172,7 +172,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (port) drag = { kind: 'link', id: port.dataset.port };
   else if (node) { const id = node.dataset.id, ids = under(id); drag = { kind: 'node', id, ids, start: w, from: Object.fromEntries(ids.map((x) => [x, { ...pos[x] }])), moved: false }; }
   else { drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false }; cv.classList.add('pan'); }
-  cv.setPointerCapture(e.pointerId);
+  try { cv.setPointerCapture(e.pointerId); } catch {}
 });
 cv.addEventListener('pointermove', (e) => {
   if (!drag) return; const w = toWorld(e.clientX, e.clientY);
@@ -187,7 +187,7 @@ cv.addEventListener('pointerup', (e) => {
     // own double-click: selecting re-renders the node, so the browser's dblclick never arrives
     else if (lastTap.id === d.id && e.timeStamp - lastTap.t < 400) { lastTap = {}; openPanel(d.id); }
     else { lastTap = { id: d.id, t: e.timeStamp }; sel = d.id; render(); }
-  } else if (d.kind === 'pan') { if (!d.moved && sel) { sel = null; render(); } }
+  } else if (d.kind === 'pan') { if (!d.moved) { if (editing) closePanel(); if (sel) { sel = null; render(); } } } // a click on empty canvas (not a drag) drops the selection and closes the editor; unsaved text is saved first
   else { $('temp').setAttribute('d', ''); const to = nodeAt(e); if (to && to !== d.id) putInside(d.id, to); else render(); }
 });
 cv.addEventListener('wheel', (e) => {
@@ -266,9 +266,10 @@ function editor() {
 async function openPanel(id) {
   if (editing && editing !== id && dirty && !(await savePanel())) return; // unsaved text is saved before switching; on an error we stay
   if (!byId[id]) return;
-  editing = id; sel = id; $('ptitle').textContent = byId[id].title; editor().set(byId[id].text); dirty = false; $('err').textContent = ''; $('panel').classList.add('open'); render(); editor().focus();
+  openSeq++; editing = id; sel = id; $('ptitle').textContent = byId[id].title; editor().set(byId[id].text); dirty = false; $('err').textContent = ''; $('panel').classList.add('open'); render(); editor().focus();
 }
-function closePanel(force) { if (!force && dirty) { savePanel().then((ok) => ok && closePanel(true)); return; } editing = null; dirty = false; $('panel').classList.remove('open'); }
+let openSeq = 0; // a late «save, then close» must not close a panel opened meanwhile
+function closePanel(force) { if (!force && dirty) { const seq = openSeq; savePanel().then((ok) => ok && seq === openSeq && closePanel(true)); return; } editing = null; dirty = false; $('panel').classList.remove('open'); }
 async function savePanel() {
   try {
     const was = editing, r = await call('saveNode', { id: was, text: editor().get() });
@@ -285,12 +286,13 @@ window.addEventListener('focus', () => { if (S.dir && !drag) load().catch(() => 
 // ---------- start ----------
 async function init() {
   S = await api.state(); document.documentElement.lang = S.lang;
-  const text = { ball: 'all', blay: 'lay', bfit: 'fit', empty: 'empty', wtext: 'wtext', wpick: 'wpick', pclose: 'close', psave: 'save', pext: 'ext' };
+  const text = { bref: 'refresh', ball: 'all', blay: 'lay', bfit: 'fit', empty: 'empty', wtext: 'wtext', wpick: 'wpick', pclose: 'close', psave: 'save', pext: 'ext' };
   for (const [id, k] of Object.entries(text)) $(id).textContent = t(k);
-  for (const [id, k] of Object.entries({ ball: 'allTip', bori: 'oriTip', blay: 'layTip', bdir: 'dirTip', pext: 'extTip' })) $(id).title = t(k);
+  for (const [id, k] of Object.entries({ bref: 'refreshTip', ball: 'allTip', bori: 'oriTip', blay: 'layTip', bdir: 'dirTip', pext: 'extTip' })) $(id).title = t(k);
   $('phint').innerHTML = t('hint');
   $('ball').addEventListener('click', () => { showAll = !showAll; render(); });
   $('bori').addEventListener('click', () => setOrient(!vert)); $('blay').addEventListener('click', treeLayout); $('bfit').addEventListener('click', fit);
+  $('bref').addEventListener('click', () => load().then(() => toast(t('refreshed', G.nodes.length)), (e) => toast(e.message)));
   $('bdir').addEventListener('click', () => api.pick()); $('wpick').addEventListener('click', () => api.pick());
   $('pclose').addEventListener('click', () => closePanel()); $('psave').addEventListener('click', savePanel); $('pext').addEventListener('click', () => editing && api.openFile(editing));
   if (!S.dir) {
@@ -313,6 +315,11 @@ window.__smoke = async () => {
   await openPanel(withRef); await wait(300);
   out.editor = { title: $('ptitle').textContent, lines: document.querySelectorAll('.cm-line').length, links: document.querySelectorAll('.cm-wl').length, headings: document.querySelectorAll('.cm-line span[class]').length, sameText: editor().get() === byId[withRef].text };
   out.refsShown = shown.filter((l) => l.mine).length;
+  $('ptitle').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); out.staysOnInsideClick = !!editing;
+  const ev = (type, x) => cv.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: 700 }));
+  ev('pointerdown', 30); ev('pointermove', 90); ev('pointerup', 90); out.staysOnCanvasDrag = !!editing; // dragging the canvas keeps the editor
+  ev('pointerdown', 30); ev('pointerup', 30); out.closesOnCanvasClick = !editing && !$('panel').classList.contains('open') && !sel;
+  $('bref').click(); await wait(200); out.buttons = ['bref', 'blay'].map((id) => $(id).textContent);
   setOrient(!vert); out.flipped = vert; setOrient(!vert); fit(); await wait(400);
   return out;
 };
