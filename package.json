@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Rules for your AI agent as nodes on a canvas: a desktop graph editor over a folder of Markdown files.",
   "author": "vegas0250",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "main": "src/main.mjs",

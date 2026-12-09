@@ -84,3 +84,7 @@ Requires Node.js 22+. `npm start -- <folder>` opens a folder directly.
 ## Status
 
 Early version (0.1). Windows builds only; macOS and Linux run from source. Nested folders are not read yet — a graph is one flat folder.
+
+## License
+
+[MIT](LICENSE)
