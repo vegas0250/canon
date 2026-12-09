@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>Canon</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg id="cv">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b7bec8"/></marker>
+    <marker id="arrOn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2f6fed"/></marker>
+    <marker id="arrBack" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b06a00"/></marker>
+  </defs>
+  <g id="world"><g id="edges"></g><path id="temp" d=""></path><g id="nodes"></g></g>
+</svg>
+<div id="bar"><button class="btn" id="bdir"></button><span id="info"></span><button class="btn" id="ball"></button><button class="btn" id="bori"></button><button class="btn" id="blay"></button><button class="btn" id="bfit"></button></div>
+<div id="empty"></div>
+<div id="welcome"><div class="card"><h1>Canon</h1><p id="wtext"></p><button class="btn p" id="wpick"></button><div id="wrecent"></div></div></div>
+<div id="menu"></div>
+<aside id="panel">
+  <div class="top"><b id="ptitle"></b><button class="btn" id="pext"></button><button class="btn" id="pclose"></button></div>
+  <div id="pedit"></div>
+  <div class="hint" id="phint"></div>
+  <div class="row"><span id="err"></span><button class="btn p" id="psave"></button></div>
+</aside>
+<div id="toast"></div>
+<script src="editor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

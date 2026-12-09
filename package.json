@@ -1,0 +1,40 @@
+{
+  "name": "canon",
+  "version": "0.1.0",
+  "description": "Rules for your AI agent as nodes on a canvas: a desktop graph editor over a folder of Markdown files.",
+  "author": "vegas0250",
+  "private": true,
+  "type": "module",
+  "main": "src/main.mjs",
+  "repository": { "type": "git", "url": "git+https://github.com/vegas0250/canon.git" },
+  "scripts": {
+    "build:editor": "esbuild src/renderer/editor.src.js --bundle --minify --format=iife --outfile=src/renderer/editor.js",
+    "start": "npm run build:editor && electron .",
+    "test": "node --test",
+    "smoke": "npm run build:editor && node scripts/smoke.mjs",
+    "icon": "electron scripts/make-icon.cjs",
+    "dist": "npm run build:editor && electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6",
+    "@codemirror/commands": "^6",
+    "@codemirror/lang-markdown": "^6",
+    "@codemirror/language": "^6",
+    "@codemirror/search": "^6",
+    "@codemirror/state": "^6",
+    "@codemirror/view": "^6",
+    "@lezer/highlight": "^1",
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "build": {
+    "appId": "com.vegas0250.canon",
+    "productName": "Canon",
+    "artifactName": "Canon-${version}-${os}-${arch}.${ext}",
+    "directories": { "output": "dist" },
+    "files": ["src/**", "!src/renderer/editor.src.js", "package.json"],
+    "win": { "target": ["nsis", "zip"], "icon": "build/icon.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
